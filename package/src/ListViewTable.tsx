@@ -234,12 +234,26 @@ export interface ListViewTableBaseProps<T = any> {
   onColumnResize?: (columnKey: string, width: number) => void;
 
   /**
-   * Current sort status. When provided with `onSort`, external sorting mode is used.
+   * Current sort status for external sorting. It takes effect only together
+   * with `onSort`: the rows are then rendered in the order of `data` (you sort
+   * them), and the header arrow and `aria-sort` follow this value. Passed
+   * without `onSort` it is ignored and the component sorts internally; to
+   * start an internally sorted table already sorted, use `defaultSortStatus`.
    */
   sortStatus?: ListViewTableSortStatus;
 
   /**
-   * Callback fired when sort changes.
+   * Initial sort status of the internal sorting (uncontrolled mode): the rows
+   * are sorted and the header shows its arrow from the first render, server
+   * render included, and clicking a sortable header sorts as usual from there.
+   * Read once, on mount. Ignored while `sortStatus` and `onSort` are both set.
+   */
+  defaultSortStatus?: ListViewTableSortStatus;
+
+  /**
+   * Callback fired when a sortable header is clicked, with the new sort
+   * status. Together with `sortStatus` it enables external sorting; alone, the
+   * component keeps sorting the rows itself and reports each change.
    */
   onSort?: (sortStatus: ListViewTableSortStatus) => void;
 
@@ -479,6 +493,7 @@ export const ListViewTable = factory<ListViewTableFactory>((_props) => {
     loading,
     emptyText,
     sortStatus,
+    defaultSortStatus,
     onSort,
     onRowClick,
     onRowDoubleClick,
@@ -575,6 +590,7 @@ export const ListViewTable = factory<ListViewTableFactory>((_props) => {
   const { sortedData, effectiveSortStatus, handleSort } = useSorting({
     data,
     sortStatus,
+    defaultSortStatus,
     onSort,
   });
 
@@ -760,6 +776,13 @@ export const ListViewTable = factory<ListViewTableFactory>((_props) => {
     (column: ListViewTableColumn, index: number) => {
       const isSorted = effectiveSortStatus?.columnKey === column.key;
       const sortDirection = isSorted ? effectiveSortStatus.direction : null;
+      // Only the sorted column's header carries `aria-sort`, as in the ARIA
+      // Authoring Practices sortable table example.
+      const ariaSort = isSorted
+        ? sortDirection === 'asc'
+          ? 'ascending'
+          : 'descending'
+        : undefined;
       const title = column.title || humanize(column.key as string);
       const columnStyle = getColumnStyle(column, index);
 
@@ -814,6 +837,7 @@ export const ListViewTable = factory<ListViewTableFactory>((_props) => {
           data-column-key={column.key as string}
           data-sticky-side={stickySide ?? undefined}
           data-sticky-shadow={shadowSide}
+          aria-sort={ariaSort}
         >
           <Group
             gap={0}

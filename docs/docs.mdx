@@ -374,9 +374,56 @@ The `ListViewTable` component provides internal implementations for sorting, col
 
 By default, the component handles sorting internally when you click on sortable column headers. However, you can override this behavior to implement custom sorting logic, integrate with external APIs, or manage sorting state in your application's state management system.
 
-When you provide both `sortStatus` and `onSort` props, the component will use external sorting mode. You'll need to handle the data sorting logic yourself and update the `sortStatus` when the user clicks on column headers.
+When you provide both `sortStatus` and `onSort` props, the component will use external sorting mode. You'll need to handle the data sorting logic yourself and update the `sortStatus` when the user clicks on column headers: the rows are rendered in the order of `data`, and the header arrow follows `sortStatus`.
 
 <Demo data={demos.externalSorting} />
+
+`sortStatus` takes effect only together with `onSort`. Passed alone it is ignored, without a warning: the component keeps sorting internally, as if the prop were not there. `onSort` alone does not take over the sorting either: the component still sorts the rows itself, and `onSort` reports each change with the new sort status.
+
+<Table withTableBorder withColumnBorders>
+  <Table.Thead>
+    <Table.Tr>
+      <Table.Th>Props</Table.Th>
+      <Table.Th>Who sorts the rows</Table.Th>
+      <Table.Th>Header arrow</Table.Th>
+    </Table.Tr>
+  </Table.Thead>
+  <Table.Tbody>
+    <Table.Tr>
+      <Table.Td>none</Table.Td>
+      <Table.Td>The component, starting unsorted</Table.Td>
+      <Table.Td>Internal state</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>`defaultSortStatus`</Table.Td>
+      <Table.Td>The component, starting sorted by that column</Table.Td>
+      <Table.Td>Internal state, from the first render</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>`onSort`</Table.Td>
+      <Table.Td>The component; `onSort` is called at each click</Table.Td>
+      <Table.Td>Internal state</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>`sortStatus` + `onSort`</Table.Td>
+      <Table.Td>You: the rows are rendered in the order of `data`</Table.Td>
+      <Table.Td>`sortStatus`</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>`sortStatus` alone</Table.Td>
+      <Table.Td>The component: `sortStatus` is ignored</Table.Td>
+      <Table.Td>Internal state</Table.Td>
+    </Table.Tr>
+  </Table.Tbody>
+</Table>
+
+In every mode the header of the sorted column carries `aria-sort="ascending"` or `aria-sort="descending"`, so screen readers announce the sort order; the other headers carry no `aria-sort`.
+
+#### Starting Sorted
+
+To let the component sort the rows itself but start already sorted, pass `defaultSortStatus`: the rows are sorted and the header shows its arrow from the first render, server render included. Clicking a sortable header then sorts as usual. Like the other `default*` props it is read once, on mount, and it is ignored while `sortStatus` and `onSort` are both set. Here the table starts with the most recently modified files first, and `onSort` only reports the clicks:
+
+<Demo data={demos.defaultSortStatus} />
 
 ### External Column Reordering and Resizing
 
