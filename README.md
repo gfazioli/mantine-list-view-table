@@ -1,6 +1,6 @@
 # Mantine ListViewTable Component
 
-<img alt="mantine List View Table" src="https://github.com/gfazioli/mantine-list-view-table/blob/master/logo.jpeg" />
+<img alt="mantine List View Table" src="https://mantine-extensions.vercel.app/images/mantine-list-view-table.jpeg" />
 
 <div align="center">
   
@@ -143,9 +143,3 @@ Open source thrives when those who benefit can give back—even a small monthly 
 Your help truly matters.
 
 💚 [Become a sponsor](https://github.com/sponsors/gfazioli?o=esc) today and help me keep this project reliable, up‑to‑date, and growing for everyone.
-
----
-  
-https://github.com/user-attachments/assets/f4b7281c-eea0-41f9-b168-80d0f8374929
-
-https://github.com/user-attachments/assets/a220d834-6787-429a-aab3-15e0c504f39c
