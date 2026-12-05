@@ -1,6 +1,9 @@
 import { render, screen } from '@mantine-tests/core';
+import { MantineProvider } from '@mantine/core';
 import { fireEvent } from '@testing-library/react';
 import React from 'react';
+// The Node build, as on a real server (the browser build needs MessageChannel).
+import { renderToString } from 'react-dom/server.node';
 import { ListViewTable } from './ListViewTable';
 
 interface TestData {
@@ -421,6 +424,282 @@ describe('ListViewTable', () => {
       />
     );
     expect(container.querySelector('table')).toBeTruthy();
+  });
+
+  describe('sorting', () => {
+    // Passed in neither name nor size order, so any sort is visible.
+    const sortData = [
+      { id: 1, name: 'Banana', size: 20, rank: 3 },
+      { id: 2, name: 'Cherry', size: 5, rank: 1 },
+      { id: 3, name: 'Apple', size: 10, rank: 2 },
+    ];
+
+    const sortColumns = [
+      { key: 'name', title: 'Name', sortable: true },
+      { key: 'size', title: 'Size', sortable: true },
+      { key: 'rank', title: 'Rank' },
+    ];
+
+    const rowNames = (root: ParentNode) =>
+      Array.from(root.querySelectorAll('tbody tr')).map(
+        (row) => row.querySelector('td')?.textContent
+      );
+
+    const header = (root: ParentNode, key: string) =>
+      root.querySelector(`th[data-column-key="${key}"]`) as HTMLElement;
+
+    const sortedHeaders = (root: ParentNode) =>
+      Array.from(root.querySelectorAll('th[aria-sort]')).map((th) => [
+        th.getAttribute('data-column-key'),
+        th.getAttribute('aria-sort'),
+      ]);
+
+    const clickHeader = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+    it('sorts the rows and shows the arrow from the first render with defaultSortStatus', () => {
+      const { container } = render(
+        <ListViewTable
+          columns={sortColumns}
+          data={sortData}
+          rowKey="id"
+          defaultSortStatus={{ columnKey: 'name', direction: 'asc' }}
+        />
+      );
+
+      expect(rowNames(container)).toEqual(['Apple', 'Banana', 'Cherry']);
+      expect(sortedHeaders(container)).toEqual([['name', 'ascending']]);
+      expect(header(container, 'name').querySelector('.tabler-icon-chevron-up')).toBeTruthy();
+      expect(header(container, 'size').querySelector('.tabler-icon-selector')).toBeTruthy();
+    });
+
+    it('starts descending with a descending defaultSortStatus', () => {
+      const { container } = render(
+        <ListViewTable
+          columns={sortColumns}
+          data={sortData}
+          rowKey="id"
+          defaultSortStatus={{ columnKey: 'name', direction: 'desc' }}
+        />
+      );
+
+      expect(rowNames(container)).toEqual(['Cherry', 'Banana', 'Apple']);
+      expect(sortedHeaders(container)).toEqual([['name', 'descending']]);
+      expect(header(container, 'name').querySelector('.tabler-icon-chevron-down')).toBeTruthy();
+    });
+
+    it('server-renders the rows already sorted, with aria-sort, from defaultSortStatus', () => {
+      const html = renderToString(
+        <MantineProvider>
+          <ListViewTable
+            columns={sortColumns}
+            data={sortData}
+            rowKey="id"
+            defaultSortStatus={{ columnKey: 'size', direction: 'asc' }}
+          />
+        </MantineProvider>
+      );
+      const host = document.createElement('div');
+      host.innerHTML = html;
+
+      expect(rowNames(host)).toEqual(['Cherry', 'Apple', 'Banana']);
+      expect(sortedHeaders(host)).toEqual([['size', 'ascending']]);
+      expect(header(host, 'size').querySelector('.tabler-icon-chevron-up')).toBeTruthy();
+    });
+
+    it('toggles and reorders on click after defaultSortStatus', () => {
+      const { container } = render(
+        <ListViewTable
+          columns={sortColumns}
+          data={sortData}
+          rowKey="id"
+          defaultSortStatus={{ columnKey: 'name', direction: 'asc' }}
+        />
+      );
+
+      clickHeader('Name');
+      expect(rowNames(container)).toEqual(['Cherry', 'Banana', 'Apple']);
+      expect(sortedHeaders(container)).toEqual([['name', 'descending']]);
+
+      clickHeader('Name');
+      expect(rowNames(container)).toEqual(['Apple', 'Banana', 'Cherry']);
+      expect(sortedHeaders(container)).toEqual([['name', 'ascending']]);
+
+      clickHeader('Size');
+      expect(rowNames(container)).toEqual(['Cherry', 'Apple', 'Banana']);
+      expect(sortedHeaders(container)).toEqual([['size', 'ascending']]);
+    });
+
+    it('still calls onSort with defaultSortStatus, and keeps sorting internally', () => {
+      const onSort = jest.fn();
+      const { container } = render(
+        <ListViewTable
+          columns={sortColumns}
+          data={sortData}
+          rowKey="id"
+          defaultSortStatus={{ columnKey: 'name', direction: 'asc' }}
+          onSort={onSort}
+        />
+      );
+
+      expect(onSort).not.toHaveBeenCalled();
+      clickHeader('Name');
+      expect(onSort).toHaveBeenCalledTimes(1);
+      expect(onSort).toHaveBeenCalledWith({ columnKey: 'name', direction: 'desc' });
+      expect(rowNames(container)).toEqual(['Cherry', 'Banana', 'Apple']);
+      expect(sortedHeaders(container)).toEqual([['name', 'descending']]);
+    });
+
+    it('with onSort alone, sorts internally and reports each change', () => {
+      const onSort = jest.fn();
+      const { container } = render(
+        <ListViewTable columns={sortColumns} data={sortData} rowKey="id" onSort={onSort} />
+      );
+
+      expect(rowNames(container)).toEqual(['Banana', 'Cherry', 'Apple']);
+      expect(sortedHeaders(container)).toEqual([]);
+
+      clickHeader('Size');
+      expect(onSort).toHaveBeenLastCalledWith({ columnKey: 'size', direction: 'asc' });
+      expect(rowNames(container)).toEqual(['Cherry', 'Apple', 'Banana']);
+      expect(sortedHeaders(container)).toEqual([['size', 'ascending']]);
+    });
+
+    it('with sortStatus and onSort, renders the rows as passed and the arrow from the prop', () => {
+      const onSort = jest.fn();
+      const { container, rerender } = render(
+        <ListViewTable
+          columns={sortColumns}
+          data={sortData}
+          rowKey="id"
+          sortStatus={{ columnKey: 'name', direction: 'desc' }}
+          onSort={onSort}
+        />
+      );
+
+      expect(rowNames(container)).toEqual(['Banana', 'Cherry', 'Apple']);
+      expect(sortedHeaders(container)).toEqual([['name', 'descending']]);
+      expect(header(container, 'name').querySelector('.tabler-icon-chevron-down')).toBeTruthy();
+
+      // The click only reports: nothing changes until the parent updates the props.
+      clickHeader('Name');
+      expect(onSort).toHaveBeenCalledWith({ columnKey: 'name', direction: 'asc' });
+      expect(rowNames(container)).toEqual(['Banana', 'Cherry', 'Apple']);
+      expect(sortedHeaders(container)).toEqual([['name', 'descending']]);
+
+      rerender(
+        <ListViewTable
+          columns={sortColumns}
+          data={sortData}
+          rowKey="id"
+          sortStatus={{ columnKey: 'size', direction: 'asc' }}
+          onSort={onSort}
+        />
+      );
+      expect(rowNames(container)).toEqual(['Banana', 'Cherry', 'Apple']);
+      expect(sortedHeaders(container)).toEqual([['size', 'ascending']]);
+    });
+
+    it('ignores sortStatus without onSort', () => {
+      const { container } = render(
+        <ListViewTable
+          columns={sortColumns}
+          data={sortData}
+          rowKey="id"
+          sortStatus={{ columnKey: 'name', direction: 'asc' }}
+        />
+      );
+
+      expect(rowNames(container)).toEqual(['Banana', 'Cherry', 'Apple']);
+      expect(sortedHeaders(container)).toEqual([]);
+      expect(container.querySelector('.tabler-icon-chevron-up')).toBeNull();
+
+      // Internal sorting, as if the prop were not there.
+      clickHeader('Size');
+      expect(rowNames(container)).toEqual(['Cherry', 'Apple', 'Banana']);
+      expect(sortedHeaders(container)).toEqual([['size', 'ascending']]);
+    });
+
+    it('lets sortStatus with onSort win over defaultSortStatus', () => {
+      const { container } = render(
+        <ListViewTable
+          columns={sortColumns}
+          data={sortData}
+          rowKey="id"
+          defaultSortStatus={{ columnKey: 'name', direction: 'asc' }}
+          sortStatus={{ columnKey: 'size', direction: 'desc' }}
+          onSort={() => {}}
+        />
+      );
+
+      expect(rowNames(container)).toEqual(['Banana', 'Cherry', 'Apple']);
+      expect(sortedHeaders(container)).toEqual([['size', 'descending']]);
+    });
+
+    it('sets no aria-sort when nothing is sorted', () => {
+      const { container } = render(
+        <ListViewTable columns={sortColumns} data={sortData} rowKey="id" />
+      );
+
+      expect(container.querySelectorAll('th').length).toBe(3);
+      expect(sortedHeaders(container)).toEqual([]);
+    });
+
+    it('sorts by a non-sortable column named in defaultSortStatus without crashing', () => {
+      const { container } = render(
+        <ListViewTable
+          columns={sortColumns}
+          data={sortData}
+          rowKey="id"
+          defaultSortStatus={{ columnKey: 'rank', direction: 'asc' }}
+        />
+      );
+
+      expect(rowNames(container)).toEqual(['Cherry', 'Apple', 'Banana']);
+      // The rows are sorted by it, so its header says so; it still shows no
+      // arrow and its button stays disabled, as for any non-sortable column.
+      expect(sortedHeaders(container)).toEqual([['rank', 'ascending']]);
+      expect(header(container, 'rank').querySelector('svg')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Rank' })).toBeDisabled();
+    });
+
+    it('keeps the passed order when defaultSortStatus names a missing key', () => {
+      const { container } = render(
+        <ListViewTable
+          columns={sortColumns}
+          data={sortData}
+          rowKey="id"
+          defaultSortStatus={{ columnKey: 'missing', direction: 'desc' }}
+        />
+      );
+
+      expect(rowNames(container)).toEqual(['Banana', 'Cherry', 'Apple']);
+      expect(sortedHeaders(container)).toEqual([]);
+    });
+
+    it('puts empty values last in both directions, keeping their order', () => {
+      const data = [
+        { id: 1, label: 'first empty', name: null },
+        { id: 2, label: 'B', name: 'B' },
+        { id: 3, label: 'second empty', name: undefined },
+        { id: 4, label: 'A', name: 'A' },
+      ];
+      const columns = [
+        { key: 'label', title: 'Label' },
+        { key: 'name', title: 'Name', sortable: true },
+      ];
+      const { container } = render(
+        <ListViewTable
+          columns={columns}
+          data={data}
+          rowKey="id"
+          defaultSortStatus={{ columnKey: 'name', direction: 'asc' }}
+        />
+      );
+
+      expect(rowNames(container)).toEqual(['A', 'B', 'first empty', 'second empty']);
+      clickHeader('Name');
+      expect(rowNames(container)).toEqual(['B', 'A', 'first empty', 'second empty']);
+    });
   });
 
   describe('pinned columns', () => {

@@ -239,6 +239,33 @@ export function WithExternalSorting() {
   );
 }
 
+export function WithDefaultSortStatus() {
+  const [lastSort, setLastSort] = React.useState<ListViewTableSortStatus | null>(null);
+
+  return (
+    <div>
+      <Text size="sm" c="dimmed" mb="md">
+        This story demonstrates internal sorting that starts sorted: defaultSortStatus sorts the
+        rows by Date Modified, newest first, from the first render. onSort only reports the clicks;
+        the component keeps sorting the rows itself.
+      </Text>
+      <ListViewTable
+        columns={columns}
+        data={sampleData}
+        rowKey="id"
+        withTableBorder
+        highlightOnHover
+        defaultSortStatus={{ columnKey: 'modified', direction: 'desc' }}
+        onSort={setLastSort}
+      />
+      <Text size="sm" c="dimmed" mt="xs">
+        onSort:{' '}
+        {lastSort ? `${lastSort.columnKey}, ${lastSort.direction}` : 'click a column header'}
+      </Text>
+    </div>
+  );
+}
+
 export function LoadingState() {
   return (
     <ListViewTable columns={columns} data={[]} rowKey="id" height={400} withTableBorder loading />

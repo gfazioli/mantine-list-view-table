@@ -10,6 +10,7 @@ export { customLoadingComponent } from './ListViewTable.demo.customLoadingCompon
 export { customLoadingElement } from './ListViewTable.demo.customLoadingElement';
 export { customLoadingProps } from './ListViewTable.demo.customLoadingProps';
 export { defaultEmptyState } from './ListViewTable.demo.defaultEmptyState';
+export { defaultSortStatus } from './ListViewTable.demo.defaultSortStatus';
 export { ellipsis } from './ListViewTable.demo.ellipsis';
 export { ellipsisPresets } from './ListViewTable.demo.ellipsisPresets';
 export { externalReorderingAndResizing } from './ListViewTable.demo.externalReorderingAndResizing';
