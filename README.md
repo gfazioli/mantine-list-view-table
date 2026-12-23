@@ -42,6 +42,12 @@ For UX polish, it ships with configurable loading overlays (including custom loa
 > → [Demo and Documentation](https://gfazioli.github.io/mantine-list-view-table/) → [More Mantine Components](https://mantine-extensions.vercel.app/)
 
 
+## Video tutorial
+
+[![Add a sortable table to your page | Mantine Extensions Tutorial 23](https://i.ytimg.com/vi/yPLLuDni8SQ/maxresdefault.jpg)](https://www.youtube.com/watch?v=yPLLuDni8SQ)
+
+**Add a sortable table to your page** (2:07): install List View Table, turn the plain list of a food bank into a table that sorts by weight and by date, keep the dates in the data with the year first and write them for people in renderCell, open the page with what expires first at the top, let people resize a column, and let them pick rows with the mouse or the keyboard. More in the [Mantine Extensions Tutorials](https://www.youtube.com/playlist?list=PLdYqZHmBU1Bk) playlist.
+
 ## Installation
 
 ```sh
