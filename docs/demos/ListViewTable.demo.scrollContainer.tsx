@@ -77,8 +77,9 @@ function Demo() {
 `;
 
 const columnsCode = `import { Badge, Text } from '@mantine/core';
+import type { ListViewTableColumn } from '@gfazioli/mantine-list-view-table';
 
-export const columns = [
+export const columns: ListViewTableColumn<any>[] = [
   {
     key: 'name',
     title: 'Name',

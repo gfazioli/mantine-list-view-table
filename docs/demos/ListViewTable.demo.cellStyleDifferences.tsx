@@ -75,7 +75,8 @@ function Demo() {
 const code = `
 import { ListViewTable } from '@gfazioli/mantine-list-view-table';
 import { Table } from '@mantine/core';
-import { data, columns } from './data';
+import { data } from './data';
+import { columns } from './columns';
 
 function Demo() {
   return (

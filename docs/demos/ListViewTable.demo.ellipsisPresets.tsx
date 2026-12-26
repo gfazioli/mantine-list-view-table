@@ -16,6 +16,7 @@ const data = dataProjects;
 
 const columnsCode = `import { Badge, Text, Group, ThemeIcon } from '@mantine/core';
 import { IconFile, IconFolder } from '@tabler/icons-react';
+import type { ListViewTableColumn } from '@gfazioli/mantine-list-view-table';
 
 // Text truncation presets for consistent behavior
 const TEXT_TRUNCATION_PRESETS = {
@@ -25,7 +26,7 @@ const TEXT_TRUNCATION_PRESETS = {
   NO_TRUNCATION: {},
 };
 
-export const columns = [
+export const columns: ListViewTableColumn<any>[] = [
   {
     key: 'name',
     title: 'Project Name',

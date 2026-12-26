@@ -46,7 +46,8 @@ function Demo() {
 const code = `
 import React from 'react';
 import { ListViewTable } from '@gfazioli/mantine-list-view-table';
-import { data, initialColumns } from './data';
+import { data } from './data';
+import { columns as initialColumns } from './columns';
 
 function Demo() {
   const [currentColumns, setCurrentColumns] = React.useState(initialColumns);
