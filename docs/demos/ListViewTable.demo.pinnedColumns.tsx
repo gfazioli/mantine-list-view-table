@@ -68,11 +68,11 @@ function Demo() {
 }
 
 const code = `
-import { ListViewTable } from '@gfazioli/mantine-list-view-table';
+import { ListViewTable, type ListViewTableColumn } from '@gfazioli/mantine-list-view-table';
 import { Badge } from '@mantine/core';
 import { data } from './data';
 
-const columns = [
+const columns: ListViewTableColumn<any>[] = [
   // Pin the leftmost column to the left edge
   { key: 'name',     title: 'Name',     width: 200, sticky: 'left' },
   { key: 'kind',     title: 'Kind',     width: 140 },

@@ -49,11 +49,11 @@ const columns = [
 ];
 
 const code = `
-import { ListViewTable } from "@gfazioli/mantine-list-view-table";
+import { ListViewTable, type ListViewTableColumn } from '@gfazioli/mantine-list-view-table';
 import { Badge, Stack, Text } from '@mantine/core';
 import { data } from './data';
 
-const columns = [
+const columns: ListViewTableColumn<any>[] = [
   {
     key: 'name',
     title: 'Name',

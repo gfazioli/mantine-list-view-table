@@ -44,7 +44,7 @@ function Demo() {
 }
 
 const code = `
-import { ListViewTable } from '@gfazioli/mantine-list-view-table';
+import { ListViewTable, type ListViewTableColumn } from '@gfazioli/mantine-list-view-table';
 import { Badge } from '@mantine/core';
 
 const data = [
@@ -55,7 +55,7 @@ const data = [
   { id: 5, name: 'Archive.zip', size: '1.5 GB', modified: '2024-06-05' },
 ];
 
-const columns = [
+const columns: ListViewTableColumn<any>[] = [
   { key: 'name', title: 'Name', sortable: true },
   { key: 'size', title: 'Size', sortable: true, textAlign: 'right' },
   {
