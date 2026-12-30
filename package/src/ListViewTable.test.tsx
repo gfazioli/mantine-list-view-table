@@ -1,6 +1,6 @@
 import { render, screen } from '@mantine-tests/core';
 import { MantineProvider } from '@mantine/core';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, render as renderReact } from '@testing-library/react';
 import React from 'react';
 // The Node build, as on a real server (the browser build needs MessageChannel).
 import { renderToString } from 'react-dom/server.node';
@@ -455,6 +455,46 @@ describe('ListViewTable', () => {
       ]);
 
     const clickHeader = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+    it('keeps focus and the Shift anchor on the clicked record after sorting', () => {
+      const { container } = render(
+        <ListViewTable columns={sortColumns} data={sortData} rowKey="id" selectionMode="multiple" />
+      );
+
+      fireEvent.click(screen.getByText('Banana'));
+      clickHeader('Name');
+      expect(rowNames(container)).toEqual(['Apple', 'Banana', 'Cherry']);
+      expect(container.querySelector('tr[data-focused] td')?.textContent).toBe('Banana');
+
+      fireEvent.click(screen.getByText('Cherry'), { shiftKey: true });
+      const selected = container.querySelectorAll('tr[data-selected] td:first-child');
+      expect(Array.from(selected, (cell) => cell.textContent)).toEqual(['Banana', 'Cherry']);
+    });
+
+    it('forgets the focus and anchor when a removed key returns', () => {
+      const rows = sortData.map((row, id) => ({ ...row, id }));
+      const table = (data: typeof rows) => (
+        <MantineProvider env="test">
+          <ListViewTable columns={sortColumns} data={data} rowKey="id" selectionMode="multiple" />
+        </MantineProvider>
+      );
+      const { container, rerender } = renderReact(table(rows));
+      const originalTable = container.querySelector('table');
+
+      fireEvent.click(screen.getByText('Banana'));
+      rerender(table([rows[1], { ...rows[0] }, rows[2]]));
+      expect(container.querySelector('tr[data-focused] td')?.textContent).toBe('Banana');
+
+      rerender(table(rows.slice(1)));
+      expect(container.querySelector('tr[data-focused]')).toBeNull();
+      rerender(table(rows));
+      expect(container.querySelector('table')).toBe(originalTable);
+      expect(container.querySelector('tr[data-focused]')).toBeNull();
+
+      fireEvent.click(screen.getByText('Apple'), { shiftKey: true });
+      const selected = container.querySelectorAll('tr[data-selected] td:first-child');
+      expect(Array.from(selected, (cell) => cell.textContent)).toEqual(['Apple']);
+    });
 
     it('sorts the rows and shows the arrow from the first render with defaultSortStatus', () => {
       const { container } = render(

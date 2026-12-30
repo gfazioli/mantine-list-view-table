@@ -1,5 +1,7 @@
+import { useIsomorphicEffect } from '@mantine/hooks';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { ListViewTableSelectionMode } from '../types';
+import { useRowIndex } from './use-row-index';
 
 export interface UseRowSelectionOptions<T> {
   data: T[];
@@ -30,7 +32,13 @@ export function useRowSelection<T>({
   const [internalSelectedKeys, setInternalSelectedKeys] = useState<Set<React.Key>>(
     new Set(defaultSelectedRows ?? [])
   );
-  const lastSelectedIndexRef = useRef<number | null>(null);
+  const [lastSelectedIndex, setLastSelectedIndex] = useRowIndex(data, getRowKey);
+  const anchorRef = useRef<number | null>(null);
+
+  // Keep consecutive calls in one batch synchronous, then follow the key on reorder.
+  useIsomorphicEffect(() => {
+    anchorRef.current = lastSelectedIndex;
+  }, [lastSelectedIndex]);
 
   const isControlled = selectedRows !== undefined;
   const currentKeys = useMemo(
@@ -58,44 +66,33 @@ export function useRowSelection<T>({
 
       const key = getRowKey(data[index], index);
 
-      if (selectionMode === 'single') {
-        const newKeys = new Set<React.Key>([key]);
-        lastSelectedIndexRef.current = index;
-        updateSelection(newKeys);
-        return;
-      }
-
-      // Multiple selection mode
-      const isMeta = event.metaKey || event.ctrlKey;
-      const isShift = event.shiftKey;
-
-      if (isShift && lastSelectedIndexRef.current !== null) {
-        // Range select — clamp to valid data bounds
-        const start = Math.max(0, Math.min(lastSelectedIndexRef.current, index));
-        const end = Math.min(data.length - 1, Math.max(lastSelectedIndexRef.current, index));
+      if (selectionMode === 'multiple' && event.shiftKey && anchorRef.current !== null) {
+        const start = Math.min(anchorRef.current, index);
+        const end = Math.max(anchorRef.current, index);
         const newKeys = new Set(currentKeys);
         for (let i = start; i <= end; i++) {
           newKeys.add(getRowKey(data[i], i));
         }
         updateSelection(newKeys);
-      } else if (isMeta) {
-        // Toggle individual
+        return;
+      }
+
+      anchorRef.current = index;
+      setLastSelectedIndex(index);
+
+      if (selectionMode === 'multiple' && (event.metaKey || event.ctrlKey)) {
         const newKeys = new Set(currentKeys);
         if (newKeys.has(key)) {
           newKeys.delete(key);
         } else {
           newKeys.add(key);
         }
-        lastSelectedIndexRef.current = index;
         updateSelection(newKeys);
       } else {
-        // Simple click — select only this row
-        const newKeys = new Set<React.Key>([key]);
-        lastSelectedIndexRef.current = index;
-        updateSelection(newKeys);
+        updateSelection(new Set([key]));
       }
     },
-    [selectionMode, data, getRowKey, currentKeys, updateSelection]
+    [selectionMode, data, getRowKey, currentKeys, updateSelection, setLastSelectedIndex]
   );
 
   const isSelected = useCallback((key: React.Key) => currentKeys.has(key), [currentKeys]);
@@ -114,7 +111,7 @@ export function useRowSelection<T>({
 
   return {
     selectedKeys: currentKeys,
-    lastSelectedIndex: lastSelectedIndexRef.current,
+    lastSelectedIndex,
     handleRowClick,
     isSelected,
     selectAll,
