@@ -35,10 +35,10 @@ export function useRowSelection<T>({
   const [lastSelectedIndex, setLastSelectedIndex] = useRowIndex(data, getRowKey);
   const anchorRef = useRef<number | null>(null);
 
-  // Keep consecutive calls in one batch synchronous, then follow the key on reorder.
+  // A click can change the ref even when the resolved index stays the same after a batch.
   useIsomorphicEffect(() => {
     anchorRef.current = lastSelectedIndex;
-  }, [lastSelectedIndex]);
+  });
 
   const isControlled = selectedRows !== undefined;
   const currentKeys = useMemo(
