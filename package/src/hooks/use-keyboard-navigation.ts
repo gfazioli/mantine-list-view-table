@@ -15,22 +15,31 @@ export interface UseKeyboardNavigationReturn {
   handleKeyDown: (event: React.KeyboardEvent) => void;
 }
 
-export function useKeyboardNavigation({
+export function useKeyboardNavigation(
+  options: UseKeyboardNavigationOptions
+): UseKeyboardNavigationReturn {
+  const focus = useState<number | null>(null);
+  return useKeyboardNavigationWithFocus({ ...options, focus });
+}
+
+// The standalone hook only knows the row count. The table can track focus by record key.
+export function useKeyboardNavigationWithFocus({
+  focus: [focusedRowIndex, setFocusedRowIndexState],
   enabled,
   rowCount,
   onFocusedRowChange,
   onActivateRow,
   onSelectRow,
   onSelectAll,
-}: UseKeyboardNavigationOptions): UseKeyboardNavigationReturn {
-  const [focusedRowIndex, setFocusedRowIndexState] = useState<number | null>(null);
-
+}: UseKeyboardNavigationOptions & {
+  focus: readonly [number | null, (index: number | null) => void];
+}): UseKeyboardNavigationReturn {
   const setFocusedRowIndex = useCallback(
     (index: number | null) => {
       setFocusedRowIndexState(index);
       onFocusedRowChange?.(index);
     },
-    [onFocusedRowChange]
+    [onFocusedRowChange, setFocusedRowIndexState]
   );
 
   const handleKeyDown = useCallback(

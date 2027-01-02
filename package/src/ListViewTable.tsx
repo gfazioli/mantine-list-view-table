@@ -34,8 +34,9 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useColumnReorder } from './hooks/use-column-reorder';
 import { useColumnResize } from './hooks/use-column-resize';
 import { useColumnVisibility } from './hooks/use-column-visibility';
-import { useKeyboardNavigation } from './hooks/use-keyboard-navigation';
+import { useKeyboardNavigationWithFocus } from './hooks/use-keyboard-navigation';
 import { useLongPress } from './hooks/use-long-press';
+import { useRowIndex } from './hooks/use-row-index';
 import { useRowSelection } from './hooks/use-row-selection';
 import { useSorting } from './hooks/use-sorting';
 import { useStickyHeaderShadow } from './hooks/use-sticky-header-shadow';
@@ -678,7 +679,9 @@ export const ListViewTable = factory<ListViewTableFactory>((_props) => {
 
   const kbEnabled = enableKeyboardNavigation ?? selectionMode !== undefined;
 
-  const { focusedRowIndex, setFocusedRowIndex, handleKeyDown } = useKeyboardNavigation({
+  const focus = useRowIndex(sortedData, getRowKey);
+  const { focusedRowIndex, setFocusedRowIndex, handleKeyDown } = useKeyboardNavigationWithFocus({
+    focus,
     enabled: kbEnabled,
     rowCount: sortedData.length,
     onActivateRow: onRowActivate ? (index) => onRowActivate(sortedData[index], index) : undefined,
